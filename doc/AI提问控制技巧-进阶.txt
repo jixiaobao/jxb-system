@@ -1,0 +1,175 @@
+API接口层字段映射分析、后端服务层字段映射分析、数据库层字段映射分析、前端组件层字段映射分析、MyBatis XML映射检查
+
+
+这个问题非常典型！AI在生成代码时经常出现前后端字段不一致的问题。我来给你一个系统性的调试方法，帮你一步步把数据对齐。
+
+🎯 核心问题：字段映射混乱
+前端组件 ↔ API接口 ↔ 后端Controller ↔ XML/MyBatis ↔ 数据库字段
+
+🔧 系统化调试方法
+第一步：创建字段映射表
+先建立一个Excel或文档，明确每个字段的对应关系：
+
+业务含义	前端字段名	API参数名	后端DTO字段	实体类字段	数据库字段
+用户名	userName	userName	userName	userName	user_name
+创建时间	createTime	createTime	createTime	createTime	create_time
+第二步：从前端向后端逐层追踪
+1. 前端组件层检查
+javascript
+// 检查表单绑定的字段名
+form: {
+  userName: '',      // 前端字段
+  userAge: '',       // 前端字段
+  createTime: ''     // 前端字段
+}
+
+// 检查API调用时传递的参数
+axios.post('/api/user/save', {
+  userName: this.form.userName,    // 确保字段名一致
+  userAge: this.form.userAge,
+  createTime: this.form.createTime
+})
+2. API接口层检查
+java
+// Controller层 - 检查接收参数
+@PostMapping("/save")
+public Result saveUser(@RequestBody UserDTO userDTO) {
+    // 检查UserDTO中的字段名是否与前端一致
+    return userService.saveUser(userDTO);
+}
+
+// UserDTO类
+public class UserDTO {
+    private String userName;    // 必须与前端字段名一致
+    private Integer userAge;
+    private Date createTime;
+    // getter/setter
+}
+3. 服务层与数据层检查
+java
+// Service层 - 检查DTO到Entity的转换
+public void saveUser(UserDTO userDTO) {
+    User user = new User();
+    user.setUserName(userDTO.getUserName());    // 字段映射
+    user.setUserAge(userDTO.getUserAge());
+    user.setCreateTime(userDTO.getCreateTime());
+    userMapper.insert(user);
+}
+
+// Entity类 - 检查与数据库的映射
+public class User {
+    private String userName;     // Java字段名
+    private Integer userAge;
+    private Date createTime;
+    // getter/setter
+}
+4. MyBatis XML映射检查
+xml
+<!-- 检查resultMap和字段映射 -->
+<resultMap id="UserMap" type="User">
+    <result column="user_name" property="userName"/>    <!-- 数据库字段 -> Java字段 -->
+    <result column="user_age" property="userAge"/>
+    <result column="create_time" property="createTime"/>
+</resultMap>
+
+<!-- 检查插入语句 -->
+<insert id="insert" parameterType="User">
+    INSERT INTO user 
+    (user_name, user_age, create_time)    <!-- 数据库字段名 -->
+    VALUES 
+    (#{userName}, #{userAge}, #{createTime})  <!-- Java字段名 -->
+</insert>
+第三步：实用调试技巧
+1. 浏览器开发者工具调试
+javascript
+// 在浏览器控制台检查网络请求
+// 1. 打开Network标签
+// 2. 执行操作（新增、查询）
+// 3. 查看请求Payload和响应数据
+2. 后端日志调试
+java
+// 在Controller添加日志
+@PostMapping("/save")
+public Result saveUser(@RequestBody UserDTO userDTO) {
+    log.info("接收到用户数据: {}", userDTO);  // 打印前端传递的数据
+    return userService.saveUser(userDTO);
+}
+
+// 在Service添加日志
+public void saveUser(UserDTO userDTO) {
+    log.info("DTO数据: {}", userDTO);
+    User user = convertToEntity(userDTO);
+    log.info("Entity数据: {}", user);
+    userMapper.insert(user);
+}
+3. 数据库直接验证
+sql
+-- 直接查询数据库，确认数据是否正确存储
+SELECT * FROM user WHERE user_name = '测试用户';
+第四步：常见问题排查清单
+✅ 字段命名风格不一致
+前端：camelCase (userName)
+
+后端：camelCase (userName)
+
+数据库：snake_case (user_name)
+
+✅ 数据类型不匹配
+前端：字符串 "25"
+
+后端：整数 25
+
+数据库：INT 25
+
+✅ 时间格式问题
+前端："2024-01-01T10:30:00.000Z"
+
+后端：Date 或 LocalDateTime
+
+数据库：DATETIME
+
+✅ 空值处理
+前端：null 或 undefined 或 ""
+
+后端：包装类型 Integer vs 基本类型 int
+
+数据库：NULL vs NOT NULL
+
+第五步：给AI的明确指令模板
+下次让AI写代码时，使用这个模板：
+
+text
+请开发一个【功能名称】的增删改查功能，要求：
+
+1. 数据库表设计：
+   - 表名: 【table_name】
+   - 字段: 
+     * id (主键)
+     * user_name (用户名)
+     * create_time (创建时间)
+
+2. 后端实体类字段：
+   - 类名: 【EntityName】
+   - 字段: userName, createTime (使用驼峰命名)
+
+3. API接口规范：
+   - 新增: POST /api/【path】/save
+   - 查询: GET /api/【path】/list
+
+4. 前端组件要求：
+   - 表单字段: userName, createTime
+   - 表格列: userName, createTime
+
+请确保所有层次的字段名称保持一致映射关系！
+🚀 快速验证流程
+从前端提交一条测试数据
+
+查看浏览器Network中的请求数据
+
+检查后端Controller接收到的数据
+
+查看数据库实际存储的数据
+
+对比四个环节的字段值是否一致
+
+按照这个系统方法，你应该能够快速定位问题所在。需要我帮你检查具体的代码吗？可以贴出你的前后端对应代码片段。

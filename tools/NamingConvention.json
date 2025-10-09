@@ -1,0 +1,11 @@
+{
+  "database": "snake_case",
+  "java_entity": "camelCase", 
+  "java_constant": "UPPER_SNAKE_CASE",
+  "table_prefix": "tbl_",
+  "field_mapping": {
+    "template_name": "templateName",
+    "tenant_id": "tenantId",
+    "create_time": "createTime"
+  }
+}

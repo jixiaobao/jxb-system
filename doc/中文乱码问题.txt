@@ -1,0 +1,324 @@
+问题根本原因分析
+中文乱码问题通常出现在以下环节：
+
+数据库连接字符集不匹配
+
+应用服务器响应编码配置错误
+
+Jackson序列化配置问题
+
+HTTP响应头编码设置冲突
+
+🛠️ 完整解决方案
+第一步：数据库层面彻底排查
+首先确认数据库字符集配置：
+
+sql
+-- 检查数据库字符集
+SELECT default_character_set_name, default_collation_name 
+FROM information_schema.SCHEMATA 
+WHERE schema_name = 'your_database_name';
+
+-- 检查表字符集  
+SELECT table_name, table_collation 
+FROM information_schema.TABLES 
+WHERE table_schema = 'your_database_name';
+
+-- 检查连接字符集
+SHOW VARIABLES LIKE 'character_set%';
+SHOW VARIABLES LIKE 'collation%';
+在 application.yml 中完善数据库配置：
+
+yaml
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/your_database?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai&zeroDateTimeBehavior=convertToNull&allowPublicKeyRetrieval=true
+    # 注意：characterEncoding=UTF-8 而不是 utf8
+第二步：Spring Boot 应用层完整配置
+创建专门的字符集配置类：
+
+java
+@Configuration
+public class CharsetConfig {
+    
+    /**
+     * 配置StringHttpMessageConverter使用UTF-8
+     */
+    @Bean
+    public StringHttpMessageConverter stringHttpMessageConverter() {
+        return new StringHttpMessageConverter(StandardCharsets.UTF_8);
+    }
+    
+    /**
+     * 配置Jackson使用UTF-8
+     */
+    @Bean
+    @Primary
+    public MappingJackson2HttpMessageConverter mappingJackson2HttpMessageConverter(ObjectMapper objectMapper) {
+        MappingJackson2HttpMessageConverter converter = new MappingJackson2HttpMessageConverter(objectMapper);
+        converter.setDefaultCharset(StandardCharsets.UTF_8);
+        List<MediaType> mediaTypes = new ArrayList<>();
+        mediaTypes.add(new MediaType("application", "json", StandardCharsets.UTF_8));
+        mediaTypes.add(new MediaType("application", "*+json", StandardCharsets.UTF_8));
+        converter.setSupportedMediaTypes(mediaTypes);
+        return converter;
+    }
+}
+第三步：WebMvcConfigurer 完整配置
+java
+@Configuration
+public class WebConfig implements WebMvcConfigurer {
+    
+    @Override
+    public void configureMessageConverters(List<HttpMessageConverter<?>> converters) {
+        // 移除默认的StringHttpMessageConverter
+        converters.removeIf(converter -> converter instanceof StringHttpMessageConverter);
+        converters.removeIf(converter -> converter instanceof MappingJackson2HttpMessageConverter);
+        
+        // 添加UTF-8编码的StringHttpMessageConverter
+        StringHttpMessageConverter stringConverter = new StringHttpMessageConverter(StandardCharsets.UTF_8);
+        stringConverter.setWriteAcceptCharset(false); // 重要：避免在Accept-Charset中添加ISO-8859-1
+        
+        // 配置Jackson
+        MappingJackson2HttpMessageConverter jacksonConverter = new MappingJackson2HttpMessageConverter();
+        jacksonConverter.setDefaultCharset(StandardCharsets.UTF_8);
+        
+        List<MediaType> mediaTypes = new ArrayList<>();
+        mediaTypes.add(MediaType.APPLICATION_JSON);
+        mediaTypes.add(new MediaType("application", "json", StandardCharsets.UTF_8));
+        mediaTypes.add(new MediaType("application", "*+json", StandardCharsets.UTF_8));
+        jacksonConverter.setSupportedMediaTypes(mediaTypes);
+        
+        converters.add(0, stringConverter);
+        converters.add(1, jacksonConverter);
+    }
+    
+    @Override
+    public void configureContentNegotiation(ContentNegotiationConfigurer configurer) {
+        configurer.defaultContentType(MediaType.APPLICATION_JSON);
+    }
+}
+第四步：application.yml 完整字符集配置
+yaml
+server:
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+      force-response: true  # 强制响应使用UTF-8
+  tomcat:
+    uri-encoding: UTF-8
+    # 添加Tomcat连接器配置
+    additional-tomcat-connectors:
+      - protocol: "org.apache.coyote.http11.Http11NioProtocol"
+        port: 8080
+        max-threads: 200
+        connection-timeout: 10000
+        # 添加URI编码强制配置
+        uri-encoding: "UTF-8"
+        # 禁用压缩避免编码问题
+        compression: "off"
+
+spring:
+  http:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+  # Jackson配置
+  jackson:
+    default-property-inclusion: non_null
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    locale: zh_CN
+    # 强制使用UTF-8
+    encoding:
+      charset: UTF-8
+    # 禁用一些可能导致问题的特性
+    generator:
+      write-numbers-as-strings: false
+    parser:
+      allow-single-quotes: true
+    deserialization:
+      fail-on-unknown-properties: false
+第五步：Controller层修复方案
+对于 EvaluationTemplateController，建议采用以下方式：
+
+java
+@RestController
+@RequestMapping("/api/evaluation/template")
+public class EvaluationTemplateController {
+    
+    /**
+     * 方案1：使用ResponseEntity明确指定编码
+     */
+    @GetMapping("/list")
+    public ResponseEntity<List<EvaluationTemplate>> listTemplates() {
+        List<EvaluationTemplate> list = templateService.selectTemplateList();
+        
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON_UTF8) // 使用已过时但有效的常量
+                .header("Content-Type", "application/json;charset=UTF-8") // 明确设置
+                .body(list);
+    }
+    
+    /**
+     * 方案2：使用produces属性
+     */
+    @GetMapping(value = "/list2", produces = "application/json;charset=UTF-8")
+    public List<EvaluationTemplate> listTemplates2() {
+        return templateService.selectTemplateList();
+    }
+    
+    /**
+     * 方案3：手动设置HttpServletResponse
+     */
+    @GetMapping("/list3")
+    public void listTemplates3(HttpServletResponse response) throws IOException {
+        response.setContentType("application/json;charset=UTF-8");
+        response.setCharacterEncoding("UTF-8");
+        
+        List<EvaluationTemplate> list = templateService.selectTemplateList();
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.configure(JsonGenerator.Feature.AUTO_CLOSE_TARGET, false);
+        
+        try (OutputStream out = response.getOutputStream()) {
+            objectMapper.writeValue(out, list);
+        }
+    }
+}
+第六步：添加字符集过滤器
+java
+@Component
+public class CharacterEncodingFilter implements Filter {
+    
+    @Override
+    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
+            throws IOException, ServletException {
+        
+        request.setCharacterEncoding("UTF-8");
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("application/json;charset=UTF-8");
+        
+        chain.doFilter(request, response);
+    }
+    
+    @Override
+    public void init(FilterConfig filterConfig) throws ServletException {
+        // 初始化
+    }
+    
+    @Override
+    public void destroy() {
+        // 销毁
+    }
+}
+第七步：测试和验证
+创建测试Controller验证编码：
+
+java
+@RestController
+@RequestMapping("/api/test")
+public class CharsetTestController {
+    
+    @GetMapping(value = "/charset", produces = "application/json;charset=UTF-8")
+    public Map<String, Object> testCharset() {
+        Map<String, Object> result = new HashMap<>();
+        result.put("chinese", "这是中文测试");
+        result.put("status", "成功");
+        result.put("timestamp", new Date());
+        return result;
+    }
+    
+    @GetMapping("/check-headers")
+    public void checkHeaders(HttpServletResponse response) {
+        response.setContentType("text/plain;charset=UTF-8");
+        try (PrintWriter out = response.getWriter()) {
+            out.println("响应字符集: " + response.getCharacterEncoding());
+            out.println("Content-Type: " + response.getContentType());
+            out.println("中文测试: 这是中文内容");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+}
+🔧 若依框架特殊配置
+由于若依框架可能有自己的配置，需要检查：
+
+1. 检查若依的配置类
+java
+// 检查 RuoYiConfig 或类似配置类
+// 确保没有覆盖字符集配置
+2. 检查自定义Jackson配置
+java
+@Configuration
+public class JacksonConfig {
+    
+    @Bean
+    @Primary
+    public ObjectMapper objectMapper() {
+        ObjectMapper objectMapper = new ObjectMapper();
+        // 配置UTF-8
+        objectMapper.setDateFormat(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss"));
+        objectMapper.setTimeZone(TimeZone.getTimeZone("GMT+8"));
+        objectMapper.setLocale(Locale.CHINA);
+        // 禁用可能导致问题的特性
+        objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        return objectMapper;
+    }
+}
+📋 验证步骤
+首先测试基础字符集：
+
+bash
+curl -v "http://localhost:8080/api/test/charset"
+检查响应头：
+
+Content-Type: application/json;charset=UTF-8
+
+确保没有 Content-Type: application/json（不带charset）
+
+数据库验证：
+
+确认数据库连接使用UTF-8
+
+确认表字段使用utf8mb4字符集
+
+🚨 常见陷阱
+不要混合使用produces和手动设置Content-Type
+
+确保Jackson版本兼容性（Spring Boot 2.5.15使用Jackson 2.12.x）
+
+检查是否有拦截器或过滤器覆盖了字符集设置
+
+确保前端请求头Accept中没有强制指定其他字符集
+
+💡 最终解决方案推荐
+对于若依框架，建议采用以下组合：
+
+yaml
+# application.yml
+server:
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+      force-response: true
+  tomcat:
+    uri-encoding: UTF-8
+
+spring:
+  jackson:
+    default-property-inclusion: non_null
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+加上Controller层的明确指定：
+
+java
+@GetMapping(value = "/list", produces = "application/json;charset=UTF-8")
+public List<EvaluationTemplate> listTemplates() {
+    return templateService.selectTemplateList();
+}
+按照这个完整方案实施后，中文乱码问题应该能够彻底解决。建议按照步骤逐一验证，确保每个环节都配置正确。

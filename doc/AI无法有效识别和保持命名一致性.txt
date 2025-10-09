@@ -1,0 +1,96 @@
+AI无法有效识别和保持命名一致性是导致这些重复问题的根本原因。
+
+🎯 问题的本质
+AI在开发过程中存在致命缺陷：
+
+✅ 擅长逻辑编码
+
+✅ 擅长功能实现
+
+❌ 不擅长命名一致性维护
+
+❌ 缺乏全局命名规范记忆
+
+🚀 一次性解决方案
+创建强制命名规范检查系统
+在tools目录下创建一套完整的命名规范强制检查工具：
+
+1. 全局命名规范配置文件 NamingConvention.json
+json
+{
+  "database": "snake_case",
+  "java_entity": "camelCase", 
+  "java_constant": "UPPER_SNAKE_CASE",
+  "table_prefix": "tbl_",
+  "field_mapping": {
+    "template_name": "templateName",
+    "tenant_id": "tenantId",
+    "create_time": "createTime"
+  }
+}
+2. 智能命名一致性检查器 NamingConsistencyChecker.java
+java
+public class NamingConsistencyChecker {
+    // 检查数据库、实体类、Mapper XML三者的命名一致性
+    // 自动识别并修复不一致的命名
+}
+3. 命名规范强制执行工具 NamingEnforcer.java
+java
+public class NamingEnforcer {
+    // 在编译前强制检查所有命名规范
+    // 发现不一致立即阻止构建并报告具体问题
+}
+🎯 给trae cn的终极解决方案
+"立即建立强制命名规范体系：
+
+第一步：创建命名规范配置文件
+定义所有命名规则（数据库=下划线，Java=驼峰）
+
+建立字段映射字典
+
+设置表名前缀规范
+
+第二步：开发智能检查工具
+实时检查数据库表结构与实体类映射
+
+验证Mapper XML中的字段引用
+
+自动修复发现的命名不一致
+
+第三步：集成到开发流程
+bash
+# 在每次编译前强制执行命名检查
+java tools.NamingConsistencyChecker --strict
+# 只有通过检查才能继续编译
+第四步：建立命名规范文档
+明确告诉AI：
+
+数据库字段：必须使用snake_case（template_name）
+
+Java实体字段：必须使用camelCase（templateName）
+
+Mapper XML：必须使用正确的字段映射
+
+检查机制：每次变更必须通过命名一致性验证"
+
+💡 预防未来问题的关键
+对trae cn的明确要求：
+"从现在开始，所有涉及数据库的操作必须：
+
+先检查命名规范配置文件
+
+运行命名一致性检查工具
+
+确认无命名冲突后再编码
+
+提交前再次验证命名一致性"
+
+🚨 立即执行命令
+让trae cn立即执行：
+
+bash
+# 1. 创建命名规范配置
+# 2. 开发命名一致性检查工具  
+# 3. 修复现有所有命名不一致问题
+# 4. 将命名检查集成到开发流水线
+这样就能从根本上解决AI导致的命名混乱问题！

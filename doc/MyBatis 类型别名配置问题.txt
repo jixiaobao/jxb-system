@@ -1,0 +1,360 @@
+这个 ClassNotFoundException: Cannot find class: SysConfig 错误确实是 MyBatis 类型别名配置的典型问题。让我为你提供完整的解决方案。
+
+🔍 问题根本原因分析
+在若依多模块项目中，这个错误通常由以下原因导致：
+
+类型别名扫描包配置不正确
+
+多模块间的依赖关系问题
+
+类路径扫描范围不足
+
+MyBatis 配置覆盖或冲突
+
+🛠️ 完整解决方案
+第一步：检查项目模块结构和依赖
+首先确认 SysConfig 类的位置。在若依框架中，它通常位于：
+
+text
+ruoyi-common
+└── src/main/java
+    └── com.ruoyi.common.core.domain
+        └── SysConfig.java
+确保各模块的依赖关系正确：
+
+xml
+<!-- 在 ruoyi-admin 模块的 pom.xml 中 -->
+<dependencies>
+    <dependency>
+        <groupId>com.ruoyi</groupId>
+        <artifactId>ruoyi-common</artifactId>
+        <version>${ruoyi.version}</version>
+    </dependency>
+    <!-- 其他依赖 -->
+</dependencies>
+第二步：MyBatis 类型别名完整配置
+方案1：在 application.yml 中配置
+yaml
+# application.yml
+mybatis:
+  # 类型别名包扫描路径 - 多模块配置
+  type-aliases-package: 
+    - com.ruoyi.common.core.domain
+    - com.ruoyi.common.core.domain.entity
+    - com.ruoyi.system.domain
+    - com.ruoyi.quartz.domain
+    - com.yourmodule.domain  # 你的自定义模块
+  # 确保类型别名处理
+  type-handlers-package: com.ruoyi.common.core.handler
+  # mapper文件位置
+  mapper-locations: 
+    - classpath*:mapper/**/*.xml
+    - classpath*:com/ruoyi/**/mapper/*.xml
+方案2：使用 MyBatisPlusConfig 配置类
+java
+@Configuration
+@MapperScan({
+    "com.ruoyi.system.mapper",
+    "com.ruoyi.quartz.mapper", 
+    "com.yourmodule.mapper"  // 你的模块mapper
+})
+public class MyBatisPlusConfig {
+
+    @Bean
+    public MybatisPlusInterceptor mybatisPlusInterceptor() {
+        MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
+        // 添加分页插件
+        interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.MYSQL));
+        return interceptor;
+    }
+
+    @Bean
+    public GlobalConfig globalConfig() {
+        GlobalConfig globalConfig = new GlobalConfig();
+        GlobalConfig.DbConfig dbConfig = new GlobalConfig.DbConfig();
+        // 设置主键类型
+        dbConfig.setIdType(IdType.AUTO);
+        globalConfig.setDbConfig(dbConfig);
+        return globalConfig;
+    }
+}
+方案3：自定义 SqlSessionFactoryBean 配置
+java
+@Configuration
+public class MyBatisConfig {
+
+    @Bean
+    @Primary
+    public SqlSessionFactory sqlSessionFactory(DataSource dataSource) throws Exception {
+        MybatisSqlSessionFactoryBean sessionFactory = new MybatisSqlSessionFactoryBean();
+        sessionFactory.setDataSource(dataSource);
+        
+        // 设置类型别名包 - 多模块配置
+        sessionFactory.setTypeAliasesPackage(
+            "com.ruoyi.common.core.domain," +
+            "com.ruoyi.common.core.domain.entity," +
+            "com.ruoyi.system.domain," +
+            "com.yourmodule.domain"  // 你的模块
+        );
+        
+        // 设置mapper位置
+        PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
+        sessionFactory.setMapperLocations(
+            resolver.getResources("classpath*:mapper/**/*.xml"),
+            resolver.getResources("classpath*:com/ruoyi/**/mapper/*.xml")
+        );
+        
+        // MyBatis-Plus 配置
+        MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
+        interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.MYSQL));
+        sessionFactory.setPlugins(interceptor);
+        
+        return sessionFactory.getObject();
+    }
+}
+第三步：多模块项目特殊配置
+如果你的项目是多模块结构，需要确保：
+
+1. 父模块 pom.xml 配置
+xml
+<!-- 父pom.xml -->
+<modules>
+    <module>ruoyi-common</module>
+    <module>ruoyi-system</module>
+    <module>ruoyi-admin</module>
+    <module>your-module</module>
+</modules>
+
+<properties>
+    <mybatis-plus.version>3.4.2</mybatis-plus.version>
+</properties>
+
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-boot-starter</artifactId>
+            <version>${mybatis-plus.version}</version>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+2. 子模块依赖配置
+xml
+<!-- 在 your-module 的 pom.xml 中 -->
+<dependencies>
+    <dependency>
+        <groupId>com.ruoyi</groupId>
+        <artifactId>ruoyi-common</artifactId>
+        <version>${project.version}</version>
+    </dependency>
+    
+    <dependency>
+        <groupId>com.baomidou</groupId>
+        <artifactId>mybatis-plus-boot-starter</artifactId>
+    </dependency>
+</dependencies>
+第四步：类型别名扫描优化配置
+创建专门的类型别名配置：
+
+java
+@Configuration
+public class TypeAliasConfig {
+    
+    /**
+     * 注册类型别名包路径
+     */
+    @Bean
+    public TypeAliasRegistry typeAliasRegistry() {
+        TypeAliasRegistry registry = new TypeAliasRegistry();
+        
+        // 注册核心域模型别名
+        registry.registerAliases("com.ruoyi.common.core.domain");
+        registry.registerAliases("com.ruoyi.common.core.domain.entity");
+        registry.registerAliases("com.ruoyi.system.domain");
+        registry.registerAliases("com.ruoyi.quartz.domain");
+        
+        // 注册你的模块域模型
+        registry.registerAliases("com.ruoyi.yourmodule.domain");
+        
+        return registry;
+    }
+    
+    /**
+     * 自定义类型别名处理器
+     */
+    @Bean
+    @Primary
+    public MybatisTypeAliasScanner mybatisTypeAliasScanner() {
+        MybatisTypeAliasScanner scanner = new MybatisTypeAliasScanner();
+        scanner.setAnnotationClass(org.apache.ibatis.type.Alias.class);
+        scanner.registerFilters(new AnnotationTypeFilter(org.apache.ibatis.type.Alias.class));
+        scanner.setBeanNameGenerator(new AnnotationBeanNameGenerator());
+        
+        // 设置扫描包路径
+        List<String> basePackages = Arrays.asList(
+            "com.ruoyi.common.core.domain",
+            "com.ruoyi.common.core.domain.entity", 
+            "com.ruoyi.system.domain",
+            "com.ruoyi.yourmodule.domain"
+        );
+        scanner.setBasePackages(basePackages);
+        
+        return scanner;
+    }
+}
+第五步：检查实体类注解
+确保 SysConfig 类有正确的注解：
+
+java
+package com.ruoyi.common.core.domain;
+
+import com.baomidou.mybatisplus.annotation.TableName;
+import java.io.Serializable;
+
+/**
+ * 系统配置表
+ */
+@TableName("sys_config")  // MyBatis-Plus 表名注解
+public class SysConfig implements Serializable {
+    
+    private static final long serialVersionUID = 1L;
+    
+    // 字段定义...
+    
+    // getter/setter...
+}
+第六步：XML 映射文件检查
+检查 XML 文件中是否正确引用类型：
+
+xml
+<!-- 正确的引用方式 -->
+<resultMap id="SysConfigResult" type="com.ruoyi.common.core.domain.SysConfig">
+    <!-- 或者如果配置了类型别名 -->
+    <resultMap id="SysConfigResult" type="SysConfig">
+    
+<!-- 字段映射 -->
+<result column="config_id" property="configId" />
+<result column="config_name" property="configName" />
+<result column="config_key" property="configKey" />
+<result column="config_value" property="configValue" />
+<result column="config_type" property="configType" />
+第七步：启动类配置
+确保启动类正确扫描多模块：
+
+java
+@SpringBootApplication(
+    scanBasePackages = {
+        "com.ruoyi",
+        "com.yourmodule"  // 你的模块包路径
+    }
+)
+@MapperScan({
+    "com.ruoyi.system.mapper",
+    "com.ruoyi.quartz.mapper", 
+    "com.yourmodule.mapper"   // 你的模块mapper
+})
+public class RuoYiApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(RuoYiApplication.class, args);
+    }
+}
+🔧 问题排查步骤
+1. 验证类路径是否存在
+java
+// 创建测试类验证类路径
+@Component
+public class ClassPathValidator implements ApplicationRunner {
+    
+    @Override
+    public void run(ApplicationArguments args) throws Exception {
+        try {
+            Class<?> sysConfigClass = Class.forName("com.ruoyi.common.core.domain.SysConfig");
+            System.out.println("✅ SysConfig 类加载成功: " + sysConfigClass);
+        } catch (ClassNotFoundException e) {
+            System.err.println("❌ SysConfig 类未找到，请检查依赖和包扫描配置");
+            throw e;
+        }
+    }
+}
+2. 检查 Maven 依赖树
+bash
+# 检查依赖关系
+mvn dependency:tree -Dincludes=ruoyi-common
+
+# 清理并重新编译
+mvn clean compile -U
+3. 验证配置生效
+创建配置验证端点：
+
+java
+@RestController
+@RequestMapping("/api/debug")
+public class DebugController {
+    
+    @Autowired(required = false)
+    private SqlSessionFactory sqlSessionFactory;
+    
+    @GetMapping("/mybatis-config")
+    public Map<String, Object> getMybatisConfig() {
+        Map<String, Object> config = new HashMap<>();
+        
+        if (sqlSessionFactory != null) {
+            org.apache.ibatis.session.Configuration mybatisConfig = 
+                sqlSessionFactory.getConfiguration();
+            
+            config.put("typeAliases", mybatisConfig.getTypeAliasRegistry().getTypeAliases());
+            config.put("mappers", mybatisConfig.getMappedStatementNames());
+        }
+        
+        return config;
+    }
+}
+💡 若依框架特定解决方案
+对于若依框架，推荐使用以下组合配置：
+
+方案A：使用若依原有配置 + 扩展
+yaml
+# application.yml
+mybatis:
+  type-aliases-package: 
+    - com.ruoyi.common.core.domain
+    - com.ruoyi.common.core.domain.entity
+    - com.ruoyi.system.domain
+    - com.ruoyi.quartz.domain
+    - com.ruoyi.yourmodule.domain  # 添加你的模块
+  mapper-locations: 
+    - classpath*:mapper/**/*.xml
+    - classpath*:com/ruoyi/**/mapper/*.xml
+方案B：完全使用 MyBatis-Plus 配置
+java
+@Configuration
+@EnableTransactionManagement
+@MapperScan("com.ruoyi.**.mapper")
+public class MyBatisPlusConfig {
+    
+    @Bean
+    public MybatisPlusInterceptor mybatisPlusInterceptor() {
+        MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
+        interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.MYSQL));
+        return interceptor;
+    }
+    
+    @Bean
+    public ConfigurationCustomizer configurationCustomizer() {
+        return configuration -> {
+            // 确保类型别名注册
+            configuration.getTypeAliasRegistry().registerAliases("com.ruoyi.common.core.domain");
+            configuration.getTypeAliasRegistry().registerAliases("com.ruoyi.system.domain");
+        };
+    }
+}
+🚨 常见错误排查
+检查包名大小写 - Java 包名区分大小写
+
+验证模块依赖 - 确保 ruoyi-common 被正确依赖
+
+检查类是否存在 - 确认编译后的类文件存在
+
+清理 IDE 缓存 - 重启 IDE 并清理构建缓存
+
+按照这个完整方案实施后，ClassNotFoundException: Cannot find class: SysConfig 问题应该能够彻底解决。建议从第一步开始逐一验证，确保每个配置都正确应用。

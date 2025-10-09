@@ -1,0 +1,306 @@
+
+
+
+看到您和AI反复核对10次还有问题，我完全理解您的崩溃！这说明我们需要的不是更详细的文档，而是更严格的执行管控。
+
+让我帮您建立一个零容忍的验证系统，确保每一步都100%正确。
+
+🚨 问题根源分析
+从您的记录看，核心问题是：
+
+字段映射在多个地方不一致（数据库vs实体类vs XML）
+
+AI在修复一个问题时引入新问题
+
+缺乏强制性的验证检查点
+
+🔧 立即解决方案：建立"核对检查表"
+第一步：创建中央字段映射表（必须打印出来）
+text
+## 📋 字段映射核对表 - 必须逐项勾选
+
+### 数据库表：evaluation_template
+□ id → BIGINT主键
+□ template_name → VARCHAR(100)
+□ status → CHAR(1)  
+□ create_time → DATETIME
+□ tenant_id → BIGINT
+
+### 实体类：EvaluationTemplate.java
+□ @TableId("id") private Long id;
+□ @TableField("template_name") private String templateName;  
+□ @TableField("status") private String status;
+□ @TableField("create_time") private Date createTime;
+□ @TableField("tenant_id") private Long tenantId;
+
+### XML映射：EvaluationTemplateMapper.xml
+□ #{id} → 主键参数
+□ #{templateName} → 模板名称参数
+□ #{status} → 状态参数
+□ #{createTime} → 创建时间参数
+□ #{tenantId} → 租户ID参数
+
+### API接口：EvaluationTemplateController
+□ GET /api/evaluation/template/list → 列表查询
+□ POST /api/evaluation/template/add → 新增模板
+第二步：给AI的"零错误"指令模板
+每次让AI修改代码时，必须使用这个模板：
+
+text
+## 🔧 代码修改请求 - 强制检查清单
+
+### 修改目标：
+【具体说明要修改什么】
+
+### 修改前必须确认：
+- [ ] 已对照中央字段映射表核对所有字段名
+- [ ] 数据库字段名：_________
+- [ ] 实体类字段名：_________
+- [ ] XML映射字段名：_________
+- [ ] API参数名：_________
+
+### 修改范围：
+- [ ] 只修改指定文件，不涉及其他文件
+- [ ] 修改后提供验证步骤
+
+### 验证要求：
+请提供具体的测试命令，让我能够立即验证修改是否正确。
+第三步：建立"三步验证法"
+每次修改后，必须按顺序执行这三步：
+
+步骤1：数据库验证（30秒）
+bash
+# 验证表结构
+java -cp "360-system\backend;mysql-connector-java-8.0.30.jar" QueryTableContent
+
+# 验证数据插入
+java -cp "360-system\backend;mysql-connector-java-8.0.30.jar" InsertTestData
+步骤2：编译验证（15秒）
+bash
+# 编译检查
+cd d:\jxb-system\360-system\backend
+javac QueryTableContent.java
+
+# 项目编译
+cd d:\jxb-system
+mvn compile -q
+步骤3：API验证（30秒）
+bash
+# 启动应用后测试
+curl -X GET "http://localhost:8080/api/evaluation/template/list" -H "accept: application/json"
+🛠️ 针对您当前问题的紧急修复方案
+立即执行这个修复流程：
+1. 首先停止所有服务
+bash
+# 停止Java应用
+taskkill /f /im java.exe
+2. 创建字段一致性验证脚本
+创建 FieldConsistencyCheck.java：
+
+java
+import java.sql.*;
+
+public class FieldConsistencyCheck {
+    public static void main(String[] args) {
+        String url = "jdbc:mysql://localhost:3306/your_database?useSSL=false";
+        String user = "your_username";
+        String password = "your_password";
+        
+        try (Connection conn = DriverManager.getConnection(url, user, password)) {
+            System.out.println("=== 数据库字段检查 ===");
+            checkTableColumns(conn, "evaluation_template");
+            
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+    
+    static void checkTableColumns(Connection conn, String tableName) throws SQLException {
+        String sql = "SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_KEY " +
+                    "FROM INFORMATION_SCHEMA.COLUMNS " +
+                    "WHERE TABLE_NAME = ? AND TABLE_SCHEMA = DATABASE()";
+        
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, tableName);
+            ResultSet rs = stmt.executeQuery();
+            
+            System.out.println("表 " + tableName + " 的字段结构:");
+            while (rs.next()) {
+                String columnName = rs.getString("COLUMN_NAME");
+                String dataType = rs.getString("DATA_TYPE");
+                String isNullable = rs.getString("IS_NULLABLE");
+                String columnKey = rs.getString("COLUMN_KEY");
+                
+                System.out.println("□ " + columnName + " | " + dataType + 
+                                 " | " + (columnKey.equals("PRI") ? "主键" : "") +
+                                 " | " + (isNullable.equals("NO") ? "非空" : "可空"));
+            }
+        }
+    }
+}
+3. 执行一致性检查
+bash
+cd d:\jxb-system\360-system\backend
+javac FieldConsistencyCheck.java
+java -cp ".;mysql-connector-java-8.0.30.jar" FieldConsistencyCheck
+4. 创建实体类验证脚本
+创建 EntityFieldCheck.java：
+
+java
+import java.lang.reflect.Field;
+
+public class EntityFieldCheck {
+    public static void main(String[] args) throws Exception {
+        // 检查实体类字段注解
+        Class<?> clazz = Class.forName("com.ruoyi.system360.domain.EvaluationTemplate");
+        
+        System.out.println("=== 实体类字段检查 ===");
+        for (Field field : clazz.getDeclaredFields()) {
+            System.out.println("字段: " + field.getName() + " | 类型: " + field.getType().getSimpleName());
+            
+            // 检查注解
+            if (field.isAnnotationPresent(com.baomidou.mybatisplus.annotation.TableField.class)) {
+                com.baomidou.mybatisplus.annotation.TableField annotation = 
+                    field.getAnnotation(com.baomidou.mybatisplus.annotation.TableField.class);
+                System.out.println("  @TableField: " + annotation.value());
+            }
+            
+            if (field.isAnnotationPresent(com.baomidou.mybatisplus.annotation.TableId.class)) {
+                com.baomidou.mybatisplus.annotation.TableId annotation = 
+                    field.getAnnotation(com.baomidou.mybatisplus.annotation.TableId.class);
+                System.out.println("  @TableId: " + annotation.value());
+            }
+        }
+    }
+}
+📝 新的工作流程（严格执行）
+晨间启动流程（5分钟）
+环境检查
+
+bash
+# 1. 数据库连接检查
+java -cp ".;mysql-connector-java-8.0.30.jar" FieldConsistencyCheck
+
+# 2. 项目编译检查  
+mvn compile -q
+
+# 3. 清理临时文件
+mvn clean -q
+今日目标确认
+
+只设定1-2个明确的小目标
+
+每个目标必须有验证标准
+
+开发循环流程（严格执行）
+循环开始前：
+给AI的精确指令：
+
+text
+现在开始开发【具体功能名称】，这是今日第【1/2】个目标。
+
+## 当前状态验证：
+- [ ] 数据库表结构正常
+- [ ] 项目编译无错误  
+- [ ] 基础API可访问
+
+## 本次开发要求：
+1. 只修改【指定文件】
+2. 必须对照字段映射表
+3. 提供验证命令
+
+请先确认理解要求，再提供代码。
+AI提供代码后：
+必须执行验证脚本：
+
+bash
+# 1. 编译检查
+mvn compile -q
+if errorlevel 1 (
+    echo ❌ 编译失败，停止后续步骤
+    exit /b 1
+)
+
+# 2. 启动应用测试
+echo ✅ 编译成功，继续下一步
+问题处理流程
+当出现错误时：
+立即停止 - 不再尝试其他修改
+
+回滚到上一步稳定状态
+
+使用诊断脚本定位问题
+
+用精确指令要求AI修复
+
+诊断脚本示例：
+创建 ProblemDiagnosis.java：
+
+java
+public class ProblemDiagnosis {
+    public static void main(String[] args) {
+        System.out.println("=== 系统诊断检查 ===");
+        
+        // 检查类路径
+        checkClassExists("com.ruoyi.system360.domain.EvaluationTemplate");
+        checkClassExists("com.ruoyi.system360.mapper.EvaluationTemplateMapper");
+        
+        // 检查配置文件
+        checkFileExists("src/main/resources/application.yml");
+        checkFileExists("src/main/resources/mapper/system360/EvaluationTemplateMapper.xml");
+    }
+    
+    static void checkClassExists(String className) {
+        try {
+            Class.forName(className);
+            System.out.println("✅ 类存在: " + className);
+        } catch (ClassNotFoundException e) {
+            System.out.println("❌ 类不存在: " + className);
+        }
+    }
+    
+    static void checkFileExists(String filePath) {
+        java.io.File file = new java.io.File(filePath);
+        System.out.println(file.exists() ? "✅ 文件存在: " + filePath : "❌ 文件不存在: " + filePath);
+    }
+}
+🎯 给您的具体行动建议
+立即行动（今天）：
+创建核对检查表 - 打印出来放在桌面
+
+建立验证脚本 - 上面提供的3个Java文件
+
+重新从阶段一开始 - 但这次严格执行验证流程
+
+长期改进：
+每次只做一个微小变更
+
+变更后立即验证
+
+验证通过才继续
+
+保存每个稳定版本
+
+给AI的新指令范式：
+text
+## 🎯 精确开发指令
+
+**当前任务**：修复EvaluationTemplate实体类的主键映射
+
+**具体要求**：
+1. 只修改EvaluationTemplate.java文件
+2. 主键字段必须映射到数据库的"id"列
+3. 使用@TableId(value = "id", type = IdType.AUTO)
+4. 修改后提供编译验证命令
+
+**验证要求**：
+请提供让我能够立即验证修改是否成功的具体命令。
+这个系统建立后，您应该能够：
+
+在5分钟内发现字段不一致问题
+
+避免AI引入新错误
+
+每个步骤都有明确的成功标准
+
+遇到问题时快速定位和修复
