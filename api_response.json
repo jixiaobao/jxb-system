@@ -1,0 +1,67 @@
+﻿{
+    "total":  3,
+    "rows":  [
+                 {
+                     "searchValue":  null,
+                     "createBy":  null,
+                     "createTime":  "2025-11-05 20:03:53",
+                     "updateBy":  null,
+                     "updateTime":  null,
+                     "remark":  null,
+                     "params":  {
+
+                                },
+                     "id":  1001,
+                     "templateId":  1,
+                     "evaluatorId":  100,
+                     "evaluatedId":  200,
+                     "relationshipType":  "ä¸çº§",
+                     "tenantId":  1,
+                     "evaluatorName":  "234234",
+                     "evaluatedName":  null,
+                     "templateName":  "å­£åº¦ç»©æè¯ä¼°æ¨¡æ¿"
+                 },
+                 {
+                     "searchValue":  null,
+                     "createBy":  null,
+                     "createTime":  "2025-11-05 20:03:53",
+                     "updateBy":  null,
+                     "updateTime":  null,
+                     "remark":  null,
+                     "params":  {
+
+                                },
+                     "id":  1002,
+                     "templateId":  1,
+                     "evaluatorId":  200,
+                     "evaluatedId":  300,
+                     "relationshipType":  "åçº§",
+                     "tenantId":  1,
+                     "evaluatorName":  null,
+                     "evaluatedName":  null,
+                     "templateName":  "å­£åº¦ç»©æè¯ä¼°æ¨¡æ¿"
+                 },
+                 {
+                     "searchValue":  null,
+                     "createBy":  null,
+                     "createTime":  null,
+                     "updateBy":  null,
+                     "updateTime":  null,
+                     "remark":  null,
+                     "params":  {
+
+                                },
+                     "id":  1010,
+                     "templateId":  1,
+                     "evaluatorId":  102,
+                     "evaluatedId":  103,
+                     "relationshipType":  "1",
+                     "tenantId":  null,
+                     "evaluatorName":  "liubei",
+                     "evaluatedName":  "guanyu",
+                     "templateName":  "å­£åº¦ç»©æè¯ä¼°æ¨¡æ¿"
+                 }
+             ],
+    "code":  200,
+    "msg":  "æä½æå"
+}

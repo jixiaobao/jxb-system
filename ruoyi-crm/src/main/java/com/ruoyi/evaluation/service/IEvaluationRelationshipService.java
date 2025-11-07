@@ -22,10 +22,10 @@ public interface IEvaluationRelationshipService extends IService<EvaluationRelat
     /**
      * 查询评价关系
      * 
-     * @param relationshipId 评价关系ID
+     * @param id 评价关系ID
      * @return 评价关系
      */
-    public EvaluationRelationship selectEvaluationRelationshipById(Integer relationshipId);
+    public EvaluationRelationship selectEvaluationRelationshipById(Long id);
 
     /**
      * 通过模板ID查询评价关系列表
@@ -33,7 +33,7 @@ public interface IEvaluationRelationshipService extends IService<EvaluationRelat
      * @param templateId 模板ID
      * @return 评价关系列表
      */
-    public List<EvaluationRelationship> selectEvaluationRelationshipByTemplateId(Integer templateId);
+    public List<EvaluationRelationship> selectEvaluationRelationshipByTemplateId(Long templateId);
 
     /**
      * 通过评价人ID查询评价关系列表
@@ -41,15 +41,15 @@ public interface IEvaluationRelationshipService extends IService<EvaluationRelat
      * @param evaluatorId 评价人ID
      * @return 评价关系列表
      */
-    public List<EvaluationRelationship> selectEvaluationRelationshipByEvaluatorId(Integer evaluatorId);
+    public List<EvaluationRelationship> selectEvaluationRelationshipByEvaluatorId(Long evaluatorId);
 
     /**
      * 通过被评价人ID查询评价关系列表
      * 
-     * @param evaluateeId 被评价人ID
+     * @param evaluatedId 被评价人ID
      * @return 评价关系列表
      */
-    public List<EvaluationRelationship> selectEvaluationRelationshipByEvaluateeId(Integer evaluateeId);
+    public List<EvaluationRelationship> selectEvaluationRelationshipByEvaluatedId(Long evaluatedId);
 
     /**
      * 新增评价关系
@@ -70,16 +70,16 @@ public interface IEvaluationRelationshipService extends IService<EvaluationRelat
     /**
      * 删除评价关系信息
      * 
-     * @param relationshipId 评价关系ID
+     * @param id 评价关系ID
      * @return 结果
      */
-    public int deleteEvaluationRelationshipById(Integer relationshipId);
+    public int deleteEvaluationRelationshipById(Long id);
 
     /**
      * 批量删除评价关系
      * 
-     * @param relationshipIds 需要删除的数据ID
+     * @param ids 需要删除的数据ID
      * @return 结果
      */
-    public int deleteEvaluationRelationshipByIds(Integer[] relationshipIds);
+    public int deleteEvaluationRelationshipByIds(Long[] ids);
 }

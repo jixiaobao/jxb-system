@@ -2,6 +2,7 @@ package com.ruoyi.evaluation.domain;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.ruoyi.common.core.domain.BaseEntity;
 
 /**
@@ -13,123 +14,111 @@ import com.ruoyi.common.core.domain.BaseEntity;
 public class EvaluationRelationship extends BaseEntity {
     private static final long serialVersionUID = 1L;
 
-    /** 关系ID */
-    @TableField("relationship_id")
-    private Integer relationshipId;
+    /** ID */
+    @TableId("relationship_id")
+    private Long id;
 
     /** 模板ID */
     @TableField("template_id")
-    private Integer templateId;
+    private Long templateId;
 
     /** 评价人ID */
     @TableField("evaluator_id")
-    private Integer evaluatorId;
-
-    /** 评价人名称 */
-    @TableField("evaluator_name")
-    private String evaluatorName;
+    private Long evaluatorId;
 
     /** 被评价人ID */
-    @TableField("evaluatee_id")
-    private Integer evaluateeId;
+    @TableField("evaluated_id")
+    private Long evaluatedId;
 
-    /** 被评价人名称 */
-    @TableField("evaluatee_name")
-    private String evaluateeName;
-
-    /** 评价类型 */
-    @TableField("evaluation_type")
-    private String evaluationType;
-
-    /** 状态 */
-    @TableField("status")
-    private String status;
-
-    /** 得分 */
-    @TableField("score")
-    private Double score;
+    /** 关系类型 */
+    @TableField("relationship_type")
+    private String relationshipType;
 
     /** 租户ID */
     @TableField("tenant_id")
-    private Integer tenantId;
+    private Long tenantId;
+    
+    /** 评价人姓名 - 非数据库字段 */
+    @TableField(exist = false)
+    private String evaluatorName;
+    
+    /** 被评价人姓名 - 非数据库字段 */
+    @TableField(exist = false)
+    private String evaluatedName;
+    
+    /** 模板名称 - 非数据库字段 */
+    @TableField(exist = false)
+    private String templateName;
 
-    public Integer getRelationshipId() {
-        return relationshipId;
+    public Long getId() {
+        return id;
     }
 
-    public void setRelationshipId(Integer relationshipId) {
-        this.relationshipId = relationshipId;
+    public void setId(Long id) {
+        this.id = id;
     }
 
-    public Integer getTemplateId() {
+    public Long getTemplateId() {
         return templateId;
     }
 
-    public void setTemplateId(Integer templateId) {
+    public void setTemplateId(Long templateId) {
         this.templateId = templateId;
     }
 
-    public Integer getEvaluatorId() {
+    public Long getEvaluatorId() {
         return evaluatorId;
     }
 
-    public void setEvaluatorId(Integer evaluatorId) {
+    public void setEvaluatorId(Long evaluatorId) {
         this.evaluatorId = evaluatorId;
     }
 
-    public String getEvaluatorName() {
-        return evaluatorName;
+    public Long getEvaluatedId() {
+        return evaluatedId;
     }
 
-    public void setEvaluatorName(String evaluatorName) {
-        this.evaluatorName = evaluatorName;
+    public void setEvaluatedId(Long evaluatedId) {
+        this.evaluatedId = evaluatedId;
     }
 
-    public Integer getEvaluateeId() {
-        return evaluateeId;
+    public String getRelationshipType() {
+        return relationshipType;
     }
 
-    public void setEvaluateeId(Integer evaluateeId) {
-        this.evaluateeId = evaluateeId;
+    public void setRelationshipType(String relationshipType) {
+        this.relationshipType = relationshipType;
     }
 
-    public String getEvaluateeName() {
-        return evaluateeName;
-    }
-
-    public void setEvaluateeName(String evaluateeName) {
-        this.evaluateeName = evaluateeName;
-    }
-
-    public String getEvaluationType() {
-        return evaluationType;
-    }
-
-    public void setEvaluationType(String evaluationType) {
-        this.evaluationType = evaluationType;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public Double getScore() {
-        return score;
-    }
-
-    public void setScore(Double score) {
-        this.score = score;
-    }
-
-    public Integer getTenantId() {
+    public Long getTenantId() {
         return tenantId;
     }
 
-    public void setTenantId(Integer tenantId) {
+    public void setTenantId(Long tenantId) {
         this.tenantId = tenantId;
+    }
+    
+    public String getEvaluatorName() {
+        return evaluatorName;
+    }
+    
+    public void setEvaluatorName(String evaluatorName) {
+        this.evaluatorName = evaluatorName;
+    }
+    
+    public String getEvaluatedName() {
+        return evaluatedName;
+    }
+    
+    public void setEvaluatedName(String evaluatedName) {
+        this.evaluatedName = evaluatedName;
+    }
+    
+    public String getTemplateName() {
+        return templateName;
+    }
+    
+    public void setTemplateName(String templateName) {
+        this.templateName = templateName;
     }
 }

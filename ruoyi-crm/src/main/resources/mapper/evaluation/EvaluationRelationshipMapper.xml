@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.evaluation.mapper.EvaluationRelationshipMapper">
+
+    <resultMap type="EvaluationRelationship" id="EvaluationRelationshipResult">
+        <result property="id" column="relationship_id"/>
+        <result property="templateId" column="template_id"/>
+        <result property="evaluatorId" column="evaluator_id"/>
+        <result property="evaluatedId" column="evaluated_id"/>
+        <result property="relationshipType" column="relationship_type"/>
+        <result property="tenantId" column="tenant_id"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <sql id="selectEvaluationRelationshipVo">
+        select relationship_id, template_id, evaluator_id, evaluated_id, relationship_type, tenant_id, create_time
+        from evaluation_relationship
+    </sql>
+
+    <select id="selectEvaluationRelationshipList" parameterType="EvaluationRelationship" resultMap="EvaluationRelationshipResult">
+        <include refid="selectEvaluationRelationshipVo"/>
+        <where>
+            <if test="templateId != null"> and template_id = #{templateId}</if>
+            <if test="evaluatorId != null"> and evaluator_id = #{evaluatorId}</if>
+            <if test="evaluatedId != null"> and evaluated_id = #{evaluatedId}</if>
+            <if test="relationshipType != null and relationshipType != ''"> and relationship_type like concat('%', #{relationshipType}, '%')</if>
+            <if test="tenantId != null"> and tenant_id = #{tenantId}</if>
+        </where>
+    </select>
+
+    <select id="selectEvaluationRelationshipById" parameterType="Long" resultMap="EvaluationRelationshipResult">
+        <include refid="selectEvaluationRelationshipVo"/>
+        where relationship_id = #{id}
+    </select>
+
+    <select id="selectEvaluationRelationshipByTemplateId" parameterType="Long" resultMap="EvaluationRelationshipResult">
+        <include refid="selectEvaluationRelationshipVo"/>
+        where template_id = #{templateId}
+    </select>
+
+    <select id="selectEvaluationRelationshipByEvaluatorId" parameterType="Long" resultMap="EvaluationRelationshipResult">
+        <include refid="selectEvaluationRelationshipVo"/>
+        where evaluator_id = #{evaluatorId}
+    </select>
+
+    <select id="selectEvaluationRelationshipByEvaluatedId" parameterType="Long" resultMap="EvaluationRelationshipResult">
+        <include refid="selectEvaluationRelationshipVo"/>
+        where evaluated_id = #{evaluatedId}
+    </select>
+
+    <insert id="insertEvaluationRelationship" parameterType="EvaluationRelationship" useGeneratedKeys="true" keyProperty="id">
+        insert into evaluation_relationship
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="templateId != null">template_id,</if>
+            <if test="evaluatorId != null">evaluator_id,</if>
+            <if test="evaluatedId != null">evaluated_id,</if>
+            <if test="relationshipType != null and relationshipType != ''">relationship_type,</if>
+            <if test="tenantId != null">tenant_id,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="templateId != null">#{templateId},</if>
+            <if test="evaluatorId != null">#{evaluatorId},</if>
+            <if test="evaluatedId != null">#{evaluatedId},</if>
+            <if test="relationshipType != null and relationshipType != ''">#{relationshipType},</if>
+            <if test="tenantId != null">#{tenantId},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateEvaluationRelationship" parameterType="EvaluationRelationship">
+        update evaluation_relationship
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="templateId != null">template_id = #{templateId},</if>
+            <if test="evaluatorId != null">evaluator_id = #{evaluatorId},</if>
+            <if test="evaluatedId != null">evaluated_id = #{evaluatedId},</if>
+            <if test="relationshipType != null and relationshipType != ''">relationship_type = #{relationshipType},</if>
+            <if test="tenantId != null">tenant_id = #{tenantId},</if>
+        </trim>
+        where relationship_id = #{id}
+    </update>
+
+    <delete id="deleteEvaluationRelationshipById" parameterType="Long">
+        delete from evaluation_relationship where relationship_id = #{id}
+    </delete>
+
+    <delete id="deleteEvaluationRelationshipByIds" parameterType="Long">
+        delete from evaluation_relationship where relationship_id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

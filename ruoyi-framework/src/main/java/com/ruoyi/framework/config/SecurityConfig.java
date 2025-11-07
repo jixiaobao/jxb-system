@@ -98,6 +98,8 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter
                 .authorizeRequests()
                 // 对于登录login 注册register 验证码captchaImage 允许匿名访问
                 .antMatchers("/login", "/register", "/captchaImage").anonymous()
+                // 评价关系管理接口允许所有人访问
+                .antMatchers("/evaluation/relationship/list").permitAll()
                 .antMatchers(
                         HttpMethod.GET,
                         "/",

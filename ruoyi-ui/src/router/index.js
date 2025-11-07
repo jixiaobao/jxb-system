@@ -103,6 +103,12 @@ export const dynamicRoutes = [
         component: () => import('@/views/evaluation/template/index'),
         name: 'EvaluationTemplate',
         meta: { title: '考核模板', icon: 'table', permissions: ['evaluation:template:view'] }
+      },
+      {
+        path: 'relationship',
+        component: () => import('@/views/evaluation/relationship/index'),
+        name: 'EvaluationRelationship',
+        meta: { title: '评价关系管理', icon: 'table', permissions: ['evaluation:relationship:view'] }
       }
     ]
   },

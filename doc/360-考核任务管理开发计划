@@ -1,0 +1,474 @@
+完全理解。按照相同的模式，下一个核心模块应该是**考核任务管理（evaluation_task）**，这是将前两个模块（模板+关系）组合成可执行评价任务的关键模块。
+
+## 阶段四：考核任务管理（evaluation_task）
+
+### 模块业务定位
+考核任务管理是360度考核的执行引擎，通过任务将考核模板、评价关系、时间周期组合成具体的评价工作流。
+
+### 中央命名标准扩展
+
+#### 数据库表命名
+```
+evaluation_task          # 考核任务表
+evaluation_task_relation # 任务关系表（记录任务与评价关系的关联）
+```
+
+#### 字段命名标准
+| 业务含义 | 数据库字段 | Java字段 | Vue字段 | API参数 |
+|---------|------------|----------|---------|---------|
+| 任务名称 | task_name | taskName | taskName | taskName |
+| 任务描述 | task_desc | taskDesc | taskDesc | taskDesc |
+| 开始时间 | start_time | startTime | startTime | startTime |
+| 结束时间 | end_time | endTime | endTime | endTime |
+| 任务状态 | task_status | taskStatus | taskStatus | taskStatus |
+| 模板ID | template_id | templateId | templateId | templateId |
+
+#### API接口标准
+```
+GET    /evaluation/task/list         # 列表
+POST   /evaluation/task/add          # 新增  
+PUT    /evaluation/task/edit         # 修改
+DELETE /evaluation/task/{id}         # 删除
+POST   /evaluation/task/start/{id}   # 启动任务
+POST   /evaluation/task/end/{id}     # 结束任务
+```
+
+#### 前端组件标准
+```
+<el-table>              # 列表表格
+<el-form>               # 表单  
+<el-dialog>             # 弹窗
+<el-date-picker>        # 日期时间选择器
+<el-select>             # 下拉选择（任务状态、模板选择）
+<el-progress>           # 进度条组件
+```
+
+---
+
+## 🔄 分步开发实施计划
+
+### 步骤4.1：创建考核任务表
+
+**给AI的指令模板：**
+```
+【数据库建表指令】
+表名：evaluation_task
+字段要求：
+- id (bigint, 主键, 自增)
+- task_name (varchar(100), 非空, 注释'任务名称')
+- task_desc (varchar(500), 注释'任务描述')
+- template_id (bigint, 非空, 注释'考核模板ID')
+- start_time (datetime, 非空, 注释'开始时间')
+- end_time (datetime, 非空, 注释'结束时间')
+- task_status (char(1), 默认'0', 注释'任务状态 0未开始 1进行中 2已结束 3已关闭')
+- tenant_id (bigint, 非空, 注释'租户ID')
+- create_by (varchar(64), 注释'创建者')
+- create_time (datetime, 注释'创建时间')
+- update_by (varchar(64), 注释'更新者') 
+- update_time (datetime, 注释'更新时间')
+- remark (varchar(500), 注释'备注')
+
+请生成：
+1. 完整的建表SQL（包含ENGINE和CHARSET）
+2. 插入测试数据的SQL（4条记录，包含不同状态的任务）
+3. 验证表结构的SQL
+4. 时间验证SQL（确保结束时间大于开始时间）
+```
+
+**验证标准：**
+```
+✅ 执行建表SQL成功
+✅ DESC evaluation_task 显示字段正确
+✅ 插入测试数据成功  
+✅ SELECT * FROM evaluation_task 返回4条记录
+✅ 时间约束生效：结束时间小于开始时间的插入失败
+✅ 所有字段命名完全匹配标准
+```
+
+### 步骤4.2：创建任务关系关联表
+
+**给AI的指令模板：**
+```
+【数据库建表指令】
+表名：evaluation_task_relation
+字段要求：
+- id (bigint, 主键, 自增)
+- task_id (bigint, 非空, 注释'任务ID')
+- relationship_id (bigint, 非空, 注释'评价关系ID')
+- evaluation_status (char(1), 默认'0', 注释'评价状态 0未评价 1已评价')
+- submit_time (datetime, 注释'提交时间')
+- tenant_id (bigint, 非空, 注释'租户ID')
+
+唯一约束：task_id, relationship_id
+
+请生成完整的建表SQL和测试数据插入SQL。
+```
+
+**验证标准：**
+```
+✅ 执行建表SQL成功
+✅ 插入测试数据成功
+✅ 唯一约束生效：重复插入相同任务关系报错
+```
+
+### 步骤4.3：创建实体类
+
+**给AI的指令模板：**
+```
+【实体类创建指令】
+表名：evaluation_task
+要求：
+1. 类名：EvaluationTask
+2. 包名：com.ruoyi.evaluation.domain
+3. 继承BaseEntity
+4. 使用注解：@TableName("evaluation_task")
+5. 字段映射使用@TableField
+6. 包含getter/setter方法
+
+字段映射：
+- task_name → taskName (String)
+- task_desc → taskDesc (String)
+- template_id → templateId (Long)
+- start_time → startTime (Date)
+- end_time → endTime (Date) 
+- task_status → taskStatus (String)
+- tenant_id → tenantId (Long)
+
+请生成完整实体类代码，并确认所有字段命名符合中央标准。
+```
+
+**验证标准：**
+```
+✅ 项目编译无错误
+✅ 实体类字段与数据库完全对应
+✅ 注解使用正确
+✅ 命名符合标准
+```
+
+### 步骤4.4：创建Mapper接口
+
+**给AI的指令模板：**
+```
+【Mapper创建指令】
+实体类：EvaluationTask
+要求：
+1. 接口名：EvaluationTaskMapper
+2. 包名：com.ruoyi.evaluation.mapper  
+3. 继承BaseMapper<EvaluationTask>
+4. 添加@Mapper注解
+
+请生成完整Mapper接口代码。
+```
+
+**验证标准：**
+```
+✅ 编译无错误
+✅ 继承关系正确
+✅ 注解完整
+```
+
+### 步骤4.5：创建Service接口和实现类
+
+**给AI的指令模板：**
+```
+【Service创建指令】
+实体类：EvaluationTask
+要求：
+1. 接口名：IEvaluationTaskService
+2. 实现类名：EvaluationTaskServiceImpl  
+3. 继承IService<EvaluationTask>（接口）和ServiceImpl<EvaluationTaskMapper, EvaluationTask>（实现类）
+4. 添加@Service注解
+
+请生成完整的Service接口和实现类代码。
+```
+
+**验证标准：**
+```
+✅ 编译无错误
+✅ 继承关系正确
+✅ 注解完整
+```
+
+### 步骤4.6：创建列表查询Controller
+
+**给AI的指令模板：**
+```
+【Controller创建指令】
+功能：考核任务列表查询
+要求：
+1. 类名：EvaluationTaskController
+2. 包名：com.ruoyi.evaluation.controller
+3. 继承BaseController
+4. 使用注解：@RestController, @RequestMapping("/evaluation/task")
+5. 方法：list(Page page, EvaluationTask task)
+6. 返回格式：R<?> 包含分页数据
+7. 需要关联查询：
+   - 考核模板表显示模板名称
+   - 统计每个任务的评价进度
+
+API路径：GET /evaluation/task/list
+
+请生成完整Controller代码，包含关联查询和进度统计逻辑。
+```
+
+**验证标准：**
+```
+✅ 编译无错误
+✅ 启动应用无报错
+✅ 访问 http://localhost:8080/evaluation/task/list 返回JSON
+✅ JSON格式：{"code":200,"msg":"操作成功","rows":[],"total":0}
+✅ 返回数据包含测试记录，且包含模板名称和进度信息
+```
+
+### 步骤4.7：创建前端列表页面
+
+**给AI的指令模板：**
+```
+【前端列表页面指令】
+功能：考核任务列表页面
+要求：
+1. 文件路径：/src/views/evaluation/task/index.vue
+2. 使用ProTable组件
+3. 调用API：/evaluation/task/list
+4. 显示列：任务名称、模板名称、开始时间、结束时间、任务状态、完成进度、创建时间
+5. 任务状态字典显示：0-未开始，1-进行中，2-已结束，3-已关闭
+6. 完成进度显示进度条
+7. 包含"新增"、"启动"、"结束"按钮
+8. 查询条件：任务名称、任务状态
+
+列配置：
+- taskName: 任务名称
+- templateName: 模板名称
+- startTime: 开始时间
+- endTime: 结束时间
+- taskStatus: 任务状态（字典）
+- progress: 完成进度（进度条）
+- createTime: 创建时间
+
+请生成完整Vue代码，包含进度条显示和操作按钮逻辑。
+```
+
+**验证标准：**
+```
+✅ 页面正常加载无报错
+✅ 表格显示测试数据（含模板名称和进度条）
+✅ 浏览器Network中看到API调用成功
+✅ 任务状态显示为"未开始"/"进行中"/"已结束"/"已关闭"
+✅ 进度条正常显示
+✅ 查询条件正常工作
+✅ 控制台无JavaScript错误
+```
+
+### 步骤4.8：前端路由配置
+
+**给AI的指令模板：**
+```
+【路由配置指令】
+页面：考核任务列表
+要求：
+1. 路径：/evaluation/task
+2. 组件：/evaluation/task/index
+3. 名称：EvaluationTask
+4. 菜单权限：evaluation:task:view
+
+请生成路由配置代码，并说明在哪个文件中添加。
+```
+
+**验证标准：**
+```
+✅ 菜单中出现"考核任务管理"
+✅ 点击菜单跳转到列表页面
+✅ 页面正常显示
+```
+
+### 步骤4.9：新增表单前端
+
+**给AI的指令模板：**
+```
+【前端新增表单指令】
+功能：考核任务新增表单
+要求：
+1. 在列表页面点击"新增"按钮弹出对话框
+2. 表单字段：
+   - taskName: 输入框，必填，2-100字符
+   - taskDesc: 文本域，可选
+   - templateId: 模板选择（下拉选择，从考核模板列表获取，必填）
+   - startTime: 开始时间（日期时间选择器，必填）
+   - endTime: 结束时间（日期时间选择器，必填）
+3. 表单验证规则：
+   - 开始时间不能早于当前时间
+   - 结束时间必须大于开始时间
+4. 提交时调用新增API
+
+请生成完整的新增表单Vue代码，包含时间验证逻辑。
+```
+
+**验证标准：**
+```
+✅ 点击"新增"按钮弹出对话框
+✅ 表单所有控件正常显示（特别注意时间选择器）
+✅ 输入验证正常工作（时间验证）
+✅ 提交按钮在验证通过前禁用
+```
+
+### 步骤4.10：新增功能后端
+
+**给AI的指令模板：**
+```
+【后端新增API指令】
+功能：考核任务新增
+要求：
+1. API路径：POST /evaluation/task/add
+2. 接收JSON参数
+3. 自动设置createBy、createTime、tenantId
+4. 数据验证：
+   - 任务名称必填
+   - 时间验证：开始时间不能早于当前时间，结束时间必须大于开始时间
+5. 返回统一格式R
+
+请生成完整的新增API代码，包含数据验证和自动字段设置。
+```
+
+**验证标准：**
+```
+✅ 编译无错误
+✅ Postman测试：POST请求返回成功
+✅ 时间验证：开始时间早于当前时间时返回错误
+✅ 时间验证：结束时间小于开始时间时返回错误
+✅ 数据库中新记录包含自动字段
+```
+
+### 步骤4.11：任务启动功能
+
+**给AI的指令模板：**
+```
+【任务启动功能指令】
+功能：启动考核任务
+要求：
+1. 在列表操作列添加"启动"按钮，只有任务状态为0（未开始）时显示
+2. 点击启动按钮，弹出确认对话框
+3. 调用启动API：POST /evaluation/task/start/{taskId}
+4. 启动业务逻辑：
+   - 检查任务状态是否为0
+   - 根据任务关联的模板，找到所有相关的评价关系
+   - 在evaluation_task_relation表中生成任务关系记录
+   - 更新任务状态为1（进行中）
+5. 返回启动结果
+
+请生成前端启动按钮和后端启动API的完整代码。
+```
+
+**验证标准：**
+```
+✅ 只有未开始任务显示启动按钮
+✅ 点击启动弹出确认框
+✅ 启动后任务状态变为进行中
+✅ evaluation_task_relation表生成对应记录
+✅ 任务进度正确计算
+```
+
+### 步骤4.12：前后端联调验证
+
+**给AI的指令模板：**
+```
+【联调验证指令】
+功能：验证考核任务完整流程
+验证步骤：
+1. 前端点击"新增"按钮创建新任务
+2. 填写任务信息，测试时间验证
+3. 保存成功后，在列表中找到新任务
+4. 点击"启动"按钮启动任务
+5. 验证任务状态变为"进行中"
+6. 验证任务关系表生成记录
+7. 验证进度计算正确
+
+请提供完整的验证方法和预期结果。
+```
+
+**验证标准：**
+```
+✅ 前端表单提交成功
+✅ 后端API接收数据正确
+✅ 时间验证前端提示友好
+✅ 任务启动流程完整
+✅ 任务关系记录正确生成
+✅ 进度计算准确
+✅ 无任何错误信息
+```
+
+## 📊 进度跟踪表扩展
+
+### 功能完成看板
+```
+## 🎯 考核任务管理
+- [ ] 4.1 考核任务表创建
+- [ ] 4.2 任务关系表创建  
+- [ ] 4.3 实体类创建
+- [ ] 4.4 Mapper接口
+- [ ] 4.5 Service层
+- [ ] 4.6 Controller列表API
+- [ ] 4.7 前端列表页面
+- [ ] 4.8 路由配置
+- [ ] 4.9 新增表单前端
+- [ ] 4.10 新增功能后端
+- [ ] 4.11 任务启动功能
+- [ ] 4.12 前后端联调
+```
+
+## 🔗 业务逻辑连贯性说明
+
+### 与前模块的关系
+1. **依赖考核模板**：任务必须关联到具体的考核模板
+2. **依赖评价关系**：启动任务时基于评价关系生成具体评价任务
+3. **时间周期管理**：新增时间维度的业务逻辑
+4. **状态流转**：实现任务状态的生命周期管理
+
+### 为后续模块铺垫
+1. **评价执行基础**：为"我的评价任务"提供数据基础
+2. **进度监控基础**：为任务进度实时监控提供支持
+3. **结果统计基础**：为评价结果汇总统计建立框架
+
+## 🛠 技术难点预判与解决方案
+
+### 难点1：时间验证逻辑
+**解决方案**：在前端和后端都实现完整的时间验证，确保数据一致性
+
+### 难点2：任务启动时的数据生成
+**解决方案**：在Service层实现事务性操作，确保任务关系记录的完整生成
+
+### 难点3：进度实时计算
+**解决方案**：通过关联查询实时统计已完成评价数量与总评价数量的比例
+
+## 🎯 易操作性设计要点
+
+### 用户友好特性
+1. **状态可视化**：通过颜色区分不同任务状态
+2. **进度直观**：进度条直观显示任务完成情况
+3. **时间提醒**：对即将开始和即将结束的任务进行视觉提示
+4. **批量操作**：支持批量启动和结束任务
+
+### 操作简化设计
+1. **模板预填充**：选择模板后自动带出相关配置
+2. **时间智能推荐**：基于模板复杂度推荐合理的时间周期
+3. **状态自动流转**：基于系统时间自动更新任务状态
+4. **一键启动**：简化任务启动流程，减少人工操作
+
+## 🚀 执行建议
+
+### 开发顺序优化
+建议在开始本模块前，确保：
+1. ✅ 考核模板管理完全正常
+2. ✅ 评价关系管理完全正常  
+3. ✅ 有足够的测试评价关系数据
+4. ✅ 理解时间选择器组件的使用
+
+### 测试数据准备
+```sql
+-- 确保有测试模板和关系
+SELECT * FROM evaluation_template WHERE status = '0';
+SELECT * FROM evaluation_relationship LIMIT 10;
+```
+
+这个模块是整个360度考核系统的**执行引擎**，通过严格遵循阶段一的成功模式，确保即使不懂代码也能通过标准比对来控制开发质量。
+
+**下一步建议**：从步骤4.1开始，严格按照验证标准执行。需要我为步骤4.1提供更详细的建表SQL模板吗？
